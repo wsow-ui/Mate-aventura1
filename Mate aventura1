@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mate Aventura</title>
+<style>
+:root{--bg:#fff8e7;--card:#ffffff;--ink:#2b2d42;--mut:#6b6f85;--pri:#ff7a00;--ok:#1fa35b;--bad:#e5484d;--line:#f0e2bd;--blue:#3b82f6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1b22;--card:#2a2833;--ink:#f4f1ff;--mut:#b4b0c8;--line:#3d3a4a}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center}
+main{width:100%;max-width:480px;padding:16px}
+h1{font-size:28px;margin:8px 0 2px;text-align:center}
+.sub{text-align:center;color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px}
+h2{font-size:15px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.op{font-size:20px;font-weight:700;padding:16px 8px;border-radius:16px;border:3px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.op span{display:block;font-size:34px}
+.op.sel,.lv.sel{border-color:var(--pri);background:rgba(255,122,0,.14)}
+.lvs{display:flex;gap:8px}
+.lv{flex:1;padding:12px 4px;font-size:16px;font-weight:700;border-radius:14px;border:3px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.big{width:100%;padding:16px;font-size:22px;font-weight:800;color:#fff;background:var(--pri);border:0;border-radius:18px;cursor:pointer;box-shadow:0 5px 0 #c25e00}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #c25e00}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px}
+.bar{height:12px;background:var(--line);border-radius:8px;overflow:hidden;margin-bottom:14px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.q{font-size:52px;font-weight:800;text-align:center;margin:10px 0;letter-spacing:.03em}
+.vis{text-align:center;font-size:22px;line-height:1.5;min-height:34px;word-break:break-all}
+input{width:100%;font-size:40px;text-align:center;padding:10px;border-radius:16px;border:3px solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;font-weight:800}
+input:focus{outline:none;border-color:var(--blue)}
+.row{display:flex;gap:10px;margin-top:12px}
+.sec{flex:1;padding:14px;font-size:17px;font-weight:700;border-radius:14px;border:3px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.fb{margin-top:12px;padding:12px;border-radius:14px;font-size:18px;font-weight:700;text-align:center;display:none}
+.fb.ok{display:block;background:rgba(31,163,91,.18);color:var(--ok)}
+.fb.bad{display:block;background:rgba(229,72,77,.15);color:var(--bad)}
+.fb.tip{display:block;background:rgba(59,130,246,.15);color:var(--blue)}
+.end{text-align:center}
+.stars{font-size:46px;margin:6px 0}
+.hide{display:none}
+.link{background:none;border:0;color:var(--mut);font-size:15px;cursor:pointer;text-decoration:underline;margin-top:8px;width:100%}
+#cv{font-family:"Courier New",monospace;font-size:30px;font-weight:700;text-align:center;margin:12px 0 0;line-height:1.2;white-space:pre}
+#cst{font-size:17px;line-height:1.5;margin-top:10px}
+#cst ol{padding-left:22px;margin:6px 0}
+#cst li{margin-bottom:6px}
+.ci{flex:1;min-width:0;font-size:28px}
+</style>
+</head>
+<body>
+<main>
+<h1>🚀 Mate Aventura</h1>
+<p class="sub">¡Practica sumas, restas, multiplicaciones y divisiones!</p>
+
+<section id="menu">
+  <div class="card"><h2>1. Elige qué practicar</h2>
+    <div class="grid" id="ops">
+      <button class="op sel" data-o="+"><span>➕</span>Sumas</button>
+      <button class="op" data-o="-"><span>➖</span>Restas</button>
+      <button class="op" data-o="*"><span>✖️</span>Multiplicar</button>
+      <button class="op" data-o="/"><span>➗</span>Dividir</button>
+    </div>
+    <button class="op" data-o="m" id="mix" style="width:100%;margin-top:10px;font-size:18px">🎲 Todas mezcladas</button>
+  </div>
+  <div class="card"><h2>2. Elige tu nivel</h2>
+    <div class="lvs" id="lvs">
+      <button class="lv sel" data-l="1">🌱 Fácil</button>
+      <button class="lv" data-l="2">🌟 Medio</button>
+      <button class="lv" data-l="3">🔥 Difícil</button>
+    </div>
+  </div>
+  <button class="sec" id="dectog" style="width:100%;margin-bottom:12px;font-size:18px">🔢 Decimales: NO</button>
+  <button class="big" id="go">¡Empezar!</button>
+  <button class="sec" id="free" style="width:100%;margin-top:12px;font-size:19px">✍️ Escribe tu propia operación</button>
+  <p class="sub" id="best" style="margin-top:12px"></p>
+</section>
+
+<section id="game" class="hide">
+  <div class="top"><span id="n">1 / 10</span><span id="sc">⭐ 0</span></div>
+  <div class="bar"><i id="pb"></i></div>
+  <div class="card">
+    <div class="q" id="q"></div>
+    <div class="vis" id="vis"></div>
+    <input id="a" type="text" inputmode="decimal" autocomplete="off" placeholder="?">
+    <div class="fb" id="fb"></div>
+    <div class="row">
+      <button class="sec" id="hint">💡 Pista</button>
+      <button class="sec" id="ok" style="background:var(--blue);color:#fff;border-color:var(--blue)">Comprobar</button>
+    </div>
+  </div>
+  <button class="link" id="quit">Salir al menú</button>
+</section>
+
+<section id="custom" class="hide">
+  <div class="top"><span>✍️ Tu operación</span></div>
+  <div class="card">
+    <h2>Elige la operación</h2>
+    <div class="lvs" id="cops">
+      <button class="lv sel" data-c="+">➕</button>
+      <button class="lv" data-c="-">➖</button>
+      <button class="lv" data-c="*">✖️</button>
+      <button class="lv" data-c="/">➗</button>
+    </div>
+    <div class="row">
+      <input id="ca" class="ci" type="text" inputmode="decimal" maxlength="8" autocomplete="off" placeholder="Número 1">
+      <input id="cb" class="ci" type="text" inputmode="decimal" maxlength="8" autocomplete="off" placeholder="Número 2">
+    </div>
+    <div class="q" id="cq" style="font-size:36px">? + ?</div>
+    <input id="cm" type="text" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="Tu respuesta (opcional)" style="font-size:22px">
+    <div class="row">
+      <button class="sec" id="cclear">🧹 Borrar</button>
+      <button class="sec" id="csolve" style="background:var(--blue);color:#fff;border-color:var(--blue)">Resolver</button>
+    </div>
+    <div class="fb" id="cfb"></div>
+    <div id="cv"></div>
+    <div id="cst"></div>
+  </div>
+  <button class="link" id="cback">Volver al menú</button>
+</section>
+
+<section id="end" class="hide">
+  <div class="card end">
+    <div class="stars" id="stars"></div>
+    <h1 id="etitle"></h1>
+    <p class="sub" id="etext"></p>
+    <button class="big" id="again">Jugar otra vez</button>
+    <button class="link" id="home">Volver al menú</button>
+  </div>
+</section>
+</main>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var op="+",lv=1,qs=[],idx=0,score=0,tries=0,answered=false;
+var SYM={"+":"+","-":"−","*":"×","/":"÷"};
+var NAMES={"+":"sumas","-":"restas","*":"multiplicaciones","/":"divisiones","m":"mezcla"};
+function r(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+
+function make(o){
+  if(dec)return makeDec(o);
+  var a,b,ans;
+  if(o==="+"){
+    if(lv==1){a=r(1,10);b=r(1,10)}else if(lv==2){a=r(10,60);b=r(10,60)}else{a=r(100,600);b=r(100,600)}
+    ans=a+b;
+  }else if(o==="-"){
+    if(lv==1){a=r(5,20);b=r(1,a)}else if(lv==2){a=r(30,99);b=r(10,a)}else{a=r(300,999);b=r(100,a)}
+    ans=a-b;
+  }else if(o==="*"){
+    if(lv==1){a=r(1,5);b=r(1,5)}else if(lv==2){a=r(2,10);b=r(2,10)}else{a=r(12,50);b=r(2,9)}
+    ans=a*b;
+  }else{
+    var d,c;
+    if(lv==1){d=r(2,5);c=r(1,10)}else if(lv==2){d=r(2,10);c=r(2,10)}else{d=r(2,9);c=r(10,30)}
+    a=d*c;b=d;ans=c;
+  }
+  return {a:a,b:b,o:o,ans:ans};
+}
+function build(){
+  qs=[];
+  var list=op==="m"?["+","-","*","/"]:[op];
+  for(var i=0;i<10;i++){qs.push(make(list[i%list.length]))}
+  if(op==="m"){qs.sort(function(){return Math.random()-.5})}
+}
+function dots(n,e){var s="";for(var i=0;i<n;i++)s+=e;return s}
+function visual(q){
+  if(q.dec)return "";
+  var e="🍎";
+  if(q.o==="+"&&q.a+q.b<=20)return dots(q.a,e)+" ➕ "+dots(q.b,"🍊");
+  if(q.o==="-"&&q.a<=20)return dots(q.a-q.b,e)+dots(q.b,"❌");
+  if(q.o==="*"&&q.a*q.b<=30){var g=[];for(var i=0;i<q.b;i++)g.push(dots(q.a,"⭐"));return g.join(" | ")}
+  if(q.o==="/"&&q.a<=40){var h=[];for(var j=0;j<q.b;j++)h.push(dots(q.ans,"🍪"));return h.join(" | ")}
+  return "";
+}
+function tipText(q){
+  if(q.dec){
+    if(q.o==="+"||q.o==="-")return "Pon los puntos decimales uno debajo del otro, completa con ceros y "+(q.o==="+"?"suma":"resta")+" como siempre.";
+    if(q.o==="*")return "Multiplica sin el punto y luego cuenta cuántos decimales hay en total para ponerlo.";
+    return "Piensa: ¿qué número multiplicado por "+q.b+" da "+q.a+"?";
+  }
+  if(q.o==="+")return q.a>=10?"Suma primero las unidades y luego las decenas. ¡Llevas si pasa de 9!":"Cuenta desde "+q.a+" hacia adelante "+q.b+" pasos.";
+  if(q.o==="-")return q.a>=30?"Resta unidades y luego decenas. Si no alcanza, ¡pide prestado!":"Empieza en "+q.a+" y cuenta hacia atrás "+q.b+" pasos.";
+  if(q.o==="*")return "Multiplicar es sumar "+q.a+" un total de "+q.b+" veces.";
+  return "Piensa: ¿qué número multiplicado por "+q.b+" da "+q.a+"?";
+}
+function show(id){["menu","game","end","custom"].forEach(function(s){$(s).classList.toggle("hide",s!==id)})}
+function fb(cls,t){var f=$("fb");f.className="fb "+cls;f.textContent=t}
+function render(){
+  var q=qs[idx];answered=false;tries=0;
+  $("q").textContent=q.a+" "+SYM[q.o]+" "+q.b+" =";
+  $("vis").textContent=visual(q);
+  $("n").textContent=(idx+1)+" / 10";
+  $("sc").textContent="⭐ "+score;
+  $("pb").style.width=(idx/10*100)+"%";
+  $("a").value="";$("fb").className="fb";
+  $("ok").textContent="Comprobar";
+  $("a").disabled=false;
+  setTimeout(function(){try{$("a").focus()}catch(e){}},50);
+}
+function check(){
+  var q=qs[idx];
+  if(answered){next();return}
+  var v=$("a").value.trim();
+  if(v===""){fb("tip","Escribe tu respuesta 😊");return}
+  if(Math.abs(parseFloat(v)-q.ans)<1e-9){
+    score+=tries===0?1:0;
+    answered=true;
+    fb("ok",["¡Muy bien! 🎉","¡Correcto! 🌟","¡Genial! 🚀","¡Excelente! 👏"][r(0,3)]);
+    $("sc").textContent="⭐ "+score;
+    $("a").disabled=true;
+    $("ok").textContent=idx==9?"Ver resultado":"Siguiente ➜";
+  }else{
+    tries++;
+    if(tries>=2){
+      answered=true;
+      fb("bad","La respuesta es "+q.ans+". ¡La próxima la logras! 💪");
+      $("a").disabled=true;
+      $("ok").textContent=idx==9?"Ver resultado":"Siguiente ➜";
+    }else{
+      fb("bad","Casi... ¡inténtalo otra vez! 🤔");
+      $("a").select();
+    }
+  }
+}
+function next(){
+  idx++;
+  if(idx>=10)finish();else render();
+}
+function finish(){
+  $("pb").style.width="100%";
+  var st=score>=9?"⭐⭐⭐":score>=6?"⭐⭐":score>=3?"⭐":"💪";
+  $("stars").textContent=st;
+  $("etitle").textContent=score>=9?"¡Eres un genio!":score>=6?"¡Muy buen trabajo!":"¡Sigue practicando!";
+  $("etext").textContent="Acertaste "+score+" de 10 a la primera.";
+  try{
+    var k="mate-best-"+op+"-"+lv+(dec?"-d":"");
+    var b=parseInt(localStorage.getItem(k)||"0",10);
+    if(score>b){localStorage.setItem(k,String(score));if(b>0)$("etext").textContent+=" ¡Nuevo récord! 🏆"}
+  }catch(e){}
+  show("end");
+}
+function start(){
+  build();idx=0;score=0;show("game");render();
+}
+function bestText(){
+  var t="";
+  try{var b=localStorage.getItem("mate-best-"+op+"-"+lv+(dec?"-d":""));if(b)t="🏆 Tu mejor puntaje en "+NAMES[op]+": "+b+" / 10"}catch(e){}
+  $("best").textContent=t;
+}
+document.querySelectorAll("[data-o]").forEach(function(b){
+  b.addEventListener("click",function(){
+    op=b.getAttribute("data-o");
+    document.querySelectorAll("[data-o]").forEach(function(x){x.classList.toggle("sel",x===b)});
+    bestText();
+  });
+});
+document.querySelectorAll("[data-l]").forEach(function(b){
+  b.addEventListener("click",function(){
+    lv=parseInt(b.getAttribute("data-l"),10);
+    document.querySelectorAll("[data-l]").forEach(function(x){x.classList.toggle("sel",x===b)});
+    bestText();
+  });
+});
+$("go").addEventListener("click",start);
+$("ok").addEventListener("click",check);
+$("hint").addEventListener("click",function(){if(!answered)fb("tip","💡 "+tipText(qs[idx]))});
+$("a").addEventListener("input",function(){this.value=this.value.replace(/[^0-9.]/g,"").replace(/(\..*)\./g,"$1")});
+$("a").addEventListener("keydown",function(e){if(e.key==="Enter")check()});
+document.addEventListener("keydown",function(e){if(e.key==="Enter"&&answered)check()});
+$("quit").addEventListener("click",function(){show("menu");bestText()});
+$("again").addEventListener("click",start);
+$("home").addEventListener("click",function(){show("menu");bestText()});
+
+/* ---- Operación libre ---- */
+var cop="+";
+var PL=["unidades","decenas","centenas","millares","decenas de millar","centenas de millar","millones"];
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+function digs(n){return String(n).split("").reverse().map(Number)}
+function pad(s,w){while(s.length<w)s=" "+s;return s}
+function cfb(cls,t){var f=$("cfb");f.className="fb "+cls;f.textContent=t}
+function solveSteps(a,b,o){
+  var L=[],res,rem=0,v="",i,x,y,c,p,q,s;
+  if(o==="+"){
+    res=a+b;x=digs(a);y=digs(b);c=0;
+    var n=Math.max(x.length,y.length);
+    for(i=0;i<n;i++){p=x[i]||0;q=y[i]||0;s=p+q+c;
+      L.push(cap(PL[i])+": "+p+" + "+q+(c?" + 1 (que llevaba)":"")+" = "+s+(s>9?" → escribo "+(s%10)+" y llevo 1":" → escribo "+s));
+      c=s>9?1:0}
+    if(c)L.push("Al final llevo 1, así que lo escribo hasta adelante.");
+  }else if(o==="-"){
+    var neg=false;
+    if(a<b){var t=a;a=b;b=t;neg=true;L.push("El primer número es más chico, así que resto el grande menos el chico y al final le pongo el signo −.")}
+    res=a-b;x=digs(a);y=digs(b);var br=0;
+    for(i=0;i<x.length;i++){p=x[i]-br;q=y[i]||0;
+      var pre=br?"Como presté 1, "+x[i]+" queda en "+p+". ":"";
+      if(p<q){L.push(cap(PL[i])+": "+pre+p+" − "+q+" no se puede, pido prestado: "+(p+10)+" − "+q+" = "+(p+10-q));br=1}
+      else{L.push(cap(PL[i])+": "+pre+p+" − "+q+" = "+(p-q));br=0}
+    }
+    if(neg)res=-res;
+    v=[a,b,Math.abs(res)];
+  }else if(o==="*"){
+    res=a*b;y=digs(b);
+    if(y.length===1){L.push(a+" × "+b+" = "+res)}
+    else{
+      var parts=[];
+      for(i=0;i<y.length;i++){var part=a*y[i]*Math.pow(10,i);parts.push(part);
+        L.push("Multiplico "+a+" × "+y[i]+" ("+PL[i]+")"+(i?" y agrego "+i+" cero"+(i>1?"s":""):"")+" = "+part)}
+      L.push("Sumo todo: "+parts.join(" + ")+" = "+res);
+    }
+  }else{
+    res=Math.floor(a/b);rem=a%b;
+    L.push("¿Cuántas veces cabe "+b+" en "+a+"? Cabe "+res+" veces.");
+    L.push("Compruebo: "+b+" × "+res+" = "+(b*res));
+    if(rem)L.push("Me sobran "+a+" − "+(b*res)+" = "+rem+" (eso se llama residuo).");
+    else L.push("No sobra nada: ¡la división es exacta! ✅");
+  }
+  return {L:L,res:res,rem:rem,v:v};
+}
+function vertical(a,b,o,r){
+  var sa=String(a),sb=String(b),sr=String(r);
+  var w=Math.max(sa.length,sb.length,sr.length);
+  return "  "+pad(sa,w)+"\n"+SYM[o]+" "+pad(sb,w)+"\n"+"--"+new Array(w+1).join("-")+"\n  "+pad(sr,w);
+}
+function cupdate(){
+  var a=$("ca").value||"?",b=$("cb").value||"?";
+  $("cq").textContent=a+" "+SYM[cop]+" "+b;
+}
+function csolve(){
+  var sa=$("ca").value.trim(),sb=$("cb").value.trim();
+  var okre=/^(\d+\.?\d*|\.\d+)$/;
+  if(okre.test(sa)&&okre.test(sb)&&(sa.indexOf(".")>=0||sb.indexOf(".")>=0)){csolveDec(sa,sb);return}
+  var a=parseInt(sa,10),b=parseInt(sb,10);
+  $("cv").textContent="";$("cst").innerHTML="";
+  if(isNaN(a)||isNaN(b)){cfb("tip","Escribe los dos números 😊");return}
+  if(cop==="/"&&b===0){cfb("bad","¡No se puede dividir entre 0! Prueba con otro número 🙂");return}
+  var o=solveSteps(a,b,cop);
+  var m=$("cm").value.trim();
+  var shown=cop==="/"?o.res+(o.rem?" y sobran "+o.rem:""):String(o.res);
+  if(m===""||m==="-"){cfb("tip","Resultado: "+shown+" 👇")}
+  else if(parseInt(m,10)===o.res){cfb("ok","¡Tu respuesta es correcta! "+shown+" 🎉")}
+  else{cfb("bad","Pusiste "+m+", pero el resultado es "+shown+". ¡Mira los pasos! 👇")}
+  if(cop==="+"||cop==="*")$("cv").textContent=vertical(a,b,cop,o.res);
+  else if(cop==="-")$("cv").textContent=vertical(o.v[0],o.v[1],"-",o.v[2]);
+  else $("cv").textContent=a+" ÷ "+b+" = "+shown;
+  var h="<h2>Paso a paso</h2><ol>";
+  o.L.forEach(function(t){h+="<li>"+t+"</li>"});
+  $("cst").innerHTML=h+"</ol>";
+}
+document.querySelectorAll("[data-c]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    cop=btn.getAttribute("data-c");
+    document.querySelectorAll("[data-c]").forEach(function(z){z.classList.toggle("sel",z===btn)});
+    cupdate();
+  });
+});
+["ca","cb"].forEach(function(id){$(id).addEventListener("input",function(){this.value=this.value.replace(/[^0-9.]/g,"").replace(/(\..*)\./g,"$1");cupdate()})});
+$("cm").addEventListener("input",function(){this.value=this.value.replace(/[^0-9.-]/g,"")});
+["ca","cb","cm"].forEach(function(id){$(id).addEventListener("keydown",function(e){if(e.key==="Enter")csolve()})});
+$("csolve").addEventListener("click",csolve);
+$("cclear").addEventListener("click",function(){
+  ["ca","cb","cm"].forEach(function(id){$(id).value=""});
+  $("cfb").className="fb";$("cv").textContent="";$("cst").innerHTML="";cupdate();
+});
+$("free").addEventListener("click",function(){show("custom");cupdate()});
+$("cback").addEventListener("click",function(){show("menu");bestText()});
+
+/* ---- Decimales ---- */
+var dec=false;
+function dc(s){var i=s.indexOf(".");return i<0?0:s.length-i-1}
+function ti(s,d){var i=s.indexOf("."),ip=i<0?s:s.slice(0,i),fp=i<0?"":s.slice(i+1);if(ip==="")ip="0";while(fp.length<d)fp+="0";return parseInt(ip+fp,10)}
+function fm(n,d,trim){var neg=n<0,s=String(Math.abs(n));while(s.length<=d)s="0"+s;if(d>0)s=s.slice(0,s.length-d)+"."+s.slice(s.length-d);if(trim&&s.indexOf(".")>=0)s=s.replace(/0+$/,"").replace(/\.$/,"");return (neg&&parseFloat(s)!==0?"-":"")+s}
+function csolveDec(sa,sb){
+  $("cv").textContent="";$("cst").innerHTML="";
+  var da=dc(sa),db=dc(sb),d=Math.max(da,db),A=ti(sa,d),B=ti(sb,d);
+  var na=fm(ti(sa,da),da,false),nb=fm(ti(sb,db),db,false);
+  var L=[],resS="",approx=false,vt="";
+  if(cop==="+"||cop==="-"){
+    L.push("Acomodo los números con el punto decimal uno debajo del otro y completo con ceros: "+fm(A,d,false)+" y "+fm(B,d,false)+".");
+    var x=A,y=B,neg=false;
+    if(cop==="-"&&A<B){x=B;y=A;neg=true;L.push("El primer número es más chico, así que resto el grande menos el chico y al final pongo el signo −.")}
+    var rr=cop==="+"?x+y:x-y;
+    L.push("Opero como si no hubiera punto: "+x+" "+SYM[cop]+" "+y+" = "+rr+".");
+    L.push("Pongo el punto decimal en el mismo lugar que tenían: "+fm(rr,d,false)+".");
+    resS=fm(neg?-rr:rr,d,true);
+    vt=vertical(fm(x,d,false),fm(y,d,false),cop,fm(rr,d,false));
+  }else if(cop==="*"){
+    var ia=ti(sa,da),ib=ti(sb,db),p=ia*ib,t=da+db;
+    L.push("Quito los puntos: "+na+" → "+ia+" y "+nb+" → "+ib+".");
+    L.push("Multiplico como números enteros: "+ia+" × "+ib+" = "+p+".");
+    L.push("Entre los dos números hay "+t+" decimal"+(t===1?"":"es")+" ("+da+" + "+db+"), así que cuento "+t+" lugar"+(t===1?"":"es")+" desde la derecha y pongo el punto: "+fm(p,t,false)+".");
+    resS=fm(p,t,true);
+    vt=na+" × "+nb+" = "+resS;
+  }else{
+    if(B===0){cfb("bad","¡No se puede dividir entre 0! Prueba con otro número 🙂");return}
+    if(d>0)L.push("Multiplico los dos números por "+Math.pow(10,d)+" para quitar los puntos: "+A+" y "+B+".");
+    L.push("Ahora divido "+A+" ÷ "+B+" y, cuando ya no alcanzo, bajo ceros para seguir con decimales.");
+    var big=A*1000,q=Math.floor(big/B),rm=big-q*B,exact=rm===0;
+    if(!exact&&rm*2>=B)q++;
+    resS=fm(q,3,true);approx=!exact;
+    L.push(exact?"¡La división es exacta! Resultado: "+resS+".":"La división no termina, así que redondeo a 3 decimales: ≈ "+resS+".");
+    vt=na+" ÷ "+nb+(approx?" ≈ ":" = ")+resS;
+  }
+  var m=$("cm").value.trim(),mv=parseFloat(m),rv=parseFloat(resS),shown=(approx?"≈ ":"")+resS;
+  if(m===""||isNaN(mv)){cfb("tip","Resultado: "+shown+" 👇")}
+  else if(Math.abs(mv-rv)<(approx?0.0011:1e-9)){cfb("ok","¡Tu respuesta es correcta! "+shown+" 🎉")}
+  else{cfb("bad","Pusiste "+m+", pero el resultado es "+shown+". ¡Mira los pasos! 👇")}
+  $("cv").textContent=vt;
+  var h="<h2>Paso a paso</h2><ol>";
+  L.forEach(function(z){h+="<li>"+z+"</li>"});
+  $("cst").innerHTML=h+"</ol>";
+}
+function makeDec(o){
+  var s=lv==3?100:10,hi=lv==1?99:lv==2?500:9999,A,B,a,b,ans;
+  if(o==="+"){A=r(1,hi);B=r(1,hi);a=A/s;b=B/s;ans=(A+B)/s}
+  else if(o==="-"){A=r(2,hi);B=r(1,A);a=A/s;b=B/s;ans=(A-B)/s}
+  else if(o==="*"){
+    if(lv<3){A=r(11,99);b=r(2,lv==1?5:9);a=A/10;ans=(A*b)/10}
+    else{A=r(11,99);B=r(11,99);a=A/10;b=B/10;ans=(A*B)/100}
+  }else{
+    var dv=r(2,lv==1?5:9),C=r(11,lv==3?99:60);b=dv;a=(dv*C)/10;ans=C/10;
+  }
+  return {a:a,b:b,o:o,ans:ans,dec:true};
+}
+$("dectog").addEventListener("click",function(){
+  dec=!dec;
+  this.textContent="🔢 Decimales: "+(dec?"SÍ":"NO");
+  this.style.borderColor=dec?"var(--pri)":"";
+  bestText();
+});
+bestText();
+})();
+</script>
+</body>
+</html>
